@@ -14,9 +14,9 @@ const CONFIG = {
   PIX_QR_CODE_URL: "",
 
   // Login Discord OAuth2 + Área exclusiva do desenvolvedor
-  DISCORD_CLIENT_ID: "1549753910284259420",
+  DISCORD_CLIENT_ID: "1493415169051852882",
   DISCORD_REDIRECT_URI: "https://pyrodragon.vercel.app",
-  DEV_DISCORD_ID: "1549753910284259420",
+  DEV_DISCORD_ID: "1493415169051852882",
 
   // Limite de tamanho para foto enviada do dispositivo (em MB)
   MAX_FOTO_MB: 2
