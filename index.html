@@ -51,7 +51,7 @@
       <div class="dev-header">
         <div>
           <span class="dev-tag">ACESSO EXCLUSIVO • DEV</span>
-          <h2>Painel do Desenvolvedor</h2>
+          <h2>Painel do Desenvolvedor — Estoque de Contas</h2>
           <p id="dev-status-text">Acesso liberado.</p>
         </div>
         <div class="dev-actions-top">
@@ -62,16 +62,56 @@
       </div>
 
       <form id="dev-add-form" class="dev-form">
-        <input type="text" id="dev-titulo" class="search-input" placeholder="Título do item" required />
-        <input type="text" id="dev-categoria" class="search-input" placeholder="Categoria" required />
-        <input type="text" id="dev-status" class="search-input" placeholder="Status" value="Disponível" />
-        <input type="text" id="dev-imagem" class="search-input" placeholder="URL da imagem (opcional)" />
+        <input
+          type="text"
+          id="dev-titulo"
+          class="search-input"
+          placeholder="Nome da conta (ex.: Conta Level Max)"
+          required
+        />
+        <input
+          type="text"
+          id="dev-senha"
+          class="search-input"
+          placeholder="Senha da conta"
+          autocomplete="off"
+          required
+        />
+        <input
+          type="text"
+          id="dev-categoria"
+          class="search-input"
+          placeholder="Categoria (ex.: Contas)"
+          required
+        />
+        <input
+          type="text"
+          id="dev-status"
+          class="search-input"
+          placeholder="Status"
+          value="Disponível"
+        />
+        <input
+          type="text"
+          id="dev-imagem"
+          class="search-input"
+          placeholder="Link da foto (https://...)"
+        />
+        <label class="dev-file-label">
+          <span>Ou enviar foto do dispositivo</span>
+          <input type="file" id="dev-imagem-arquivo" accept="image/*" />
+        </label>
         <label class="dev-checkbox">
           <input type="checkbox" id="dev-destaque" />
           <span>Marcar como Destaque</span>
         </label>
-        <textarea id="dev-descricao" class="search-input dev-textarea" placeholder="Descrição..."></textarea>
-        <button type="submit" class="btn btn-primary">Adicionar Item</button>
+        <textarea
+          id="dev-descricao"
+          class="search-input dev-textarea"
+          placeholder="Detalhes da conta (opcional)..."
+        ></textarea>
+        <p id="dev-feedback" class="dev-feedback" hidden></p>
+        <button type="submit" class="btn btn-primary dev-submit">Adicionar ao Estoque</button>
       </form>
 
       <div id="dev-items-list" class="dev-items-list"></div>
