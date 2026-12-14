@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Loja — Catálogo</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span id="store-name">Loja</span>
+      </div>
+      <div class="controls">
+        <input
+          type="search"
+          id="search-input"
+          class="search-input"
+          placeholder="Buscar item, categoria..."
+          aria-label="Buscar item"
+        />
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="hero">
+      <h1 id="hero-title">Catálogo de Itens</h1>
+      <p id="hero-subtitle">Escolha uma categoria, clique no item para ver os detalhes e chame no atendimento.</p>
+      <div id="category-filters" class="filters" role="group" aria-label="Categorias"></div>
+    </section>
+
+    <section id="catalog-grid" class="grid" aria-live="polite"></section>
+  </main>
+
+  <div id="product-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button type="button" id="modal-close" class="modal-close" aria-label="Fechar">✕</button>
+      <div id="modal-media" class="modal-media"></div>
+      <div class="modal-body">
+        <div class="modal-meta">
+          <span id="modal-category" class="badge"></span>
+          <span id="modal-status" class="status-pill"></span>
+        </div>
+        <h2 id="modal-title"></h2>
+        <p id="modal-price" class="modal-price"></p>
+        <p id="modal-description" class="modal-description"></p>
+        <div class="modal-actions">
+          <a id="modal-buy-btn" class="btn btn-primary" target="_blank" rel="noopener noreferrer">
+            Solicitar / Comprar
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span id="footer-store">Loja</span>
+      <span>Projeto independente • Catálogo estático</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
