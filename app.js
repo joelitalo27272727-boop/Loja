@@ -16,16 +16,37 @@ const CONFIG = {
   // Login Discord OAuth2 + Área exclusiva do desenvolvedor
   DISCORD_CLIENT_ID: "1549753910284259420",
   DISCORD_REDIRECT_URI: "https://pyrodragon.vercel.app",
-  DEV_DISCORD_ID: "1549753910284259420"
+  DEV_DISCORD_ID: "1549753910284259420",
+
+  // Limite de tamanho para foto enviada do dispositivo (em MB)
+  MAX_FOTO_MB: 2
 };
 // ================================================
+
+const DOMINIOS_BLOQUEADOS = new Set([
+  "bit.ly",
+  "tinyurl.com",
+  "t.co",
+  "goo.gl",
+  "ow.ly",
+  "is.gd",
+  "buff.ly",
+  "cutt.ly",
+  "rb.gy",
+  "grabify.link",
+  "iplogger.org",
+  "blasze.com",
+  "2no.co",
+  "yip.su"
+]);
 
 const state = {
   produtos: [],
   categoriaAtiva: "Todos",
   busca: "",
   usuario: null,
-  itemAberto: null
+  itemAberto: null,
+  senhasReveladas: new Set()
 };
 
 const el = {
@@ -45,11 +66,14 @@ const el = {
   devStatusText: document.getElementById("dev-status-text"),
   devAddForm: document.getElementById("dev-add-form"),
   devTitulo: document.getElementById("dev-titulo"),
+  devSenha: document.getElementById("dev-senha"),
   devCategoria: document.getElementById("dev-categoria"),
   devStatus: document.getElementById("dev-status"),
   devImagem: document.getElementById("dev-imagem"),
+  devImagemArquivo: document.getElementById("dev-imagem-arquivo"),
   devDestaque: document.getElementById("dev-destaque"),
   devDescricao: document.getElementById("dev-descricao"),
+  devFeedback: document.getElementById("dev-feedback"),
   devItemsList: document.getElementById("dev-items-list"),
   copyJsonBtn: document.getElementById("copy-json-btn"),
 
@@ -84,15 +108,75 @@ function escaparTexto(valor) {
     .replaceAll('"', "&quot;");
 }
 
+function mostrarAvisoDev(mensagem, sucesso = false) {
+  el.devFeedback.hidden = false;
+  el.devFeedback.textContent = mensagem;
+  el.devFeedback.classList.toggle("ok", sucesso);
+}
+
+function limparAvisoDev() {
+  el.devFeedback.hidden = true;
+  el.devFeedback.textContent = "";
+  el.devFeedback.classList.remove("ok");
+}
+
+function validarFotoUrl(url) {
+  const limpo = String(url || "").trim();
+  if (!limpo) return { ok: true, valor: "" };
+
+  try {
+    const parsed = new URL(limpo, window.location.href);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return { ok: false, erro: "Use apenas links http:// ou https:// para a foto." };
+    }
+
+    const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+    if (DOMINIOS_BLOQUEADOS.has(host)) {
+      return { ok: false, erro: "Links encurtados ou suspeitos de spam não são permitidos." };
+    }
+
+    return { ok: true, valor: parsed.href };
+  } catch {
+    return { ok: false, erro: "Link de foto inválido." };
+  }
+}
+
 function urlImagemSegura(url) {
   const limpo = String(url || "").trim();
   if (!limpo) return "";
-  try {
-    const parsed = new URL(limpo, window.location.href);
-    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.href : "";
-  } catch {
-    return "";
+
+  if (limpo.startsWith("data:image/")) {
+    const permitida = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-zA-Z0-9+/=]+$/i.test(limpo);
+    return permitida ? limpo : "";
   }
+
+  const validacao = validarFotoUrl(limpo);
+  return validacao.ok ? validacao.valor : "";
+}
+
+function lerArquivoImagemComoDataUrl(arquivo) {
+  return new Promise((resolve, reject) => {
+    if (!arquivo) {
+      resolve("");
+      return;
+    }
+
+    if (!arquivo.type || !arquivo.type.startsWith("image/")) {
+      reject(new Error("Selecione apenas arquivos de imagem."));
+      return;
+    }
+
+    const limiteBytes = (Number(CONFIG.MAX_FOTO_MB) || 2) * 1024 * 1024;
+    if (arquivo.size > limiteBytes) {
+      reject(new Error(`A imagem deve ter no máximo ${CONFIG.MAX_FOTO_MB || 2} MB.`));
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("Não foi possível ler a imagem escolhida."));
+    reader.readAsDataURL(arquivo);
+  });
 }
 
 function isDevLogado() {
@@ -123,6 +207,7 @@ function iniciarLoginDiscord() {
 
 function sairDiscord() {
   state.usuario = null;
+  state.senhasReveladas.clear();
   sessionStorage.removeItem("redragon_discord_user");
   atualizarInterfaceAuth();
 }
@@ -190,6 +275,10 @@ function renderListaDev() {
   el.devItemsList.innerHTML = "";
 
   state.produtos.forEach((item, idx) => {
+    const itemKey = String(item.id || idx);
+    const senhaVisivel = state.senhasReveladas.has(itemKey);
+    const senhaTexto = item.senha ? (senhaVisivel ? item.senha : "••••••••") : "(sem senha)";
+
     const row = document.createElement("div");
     row.className = "dev-item-row";
     row.innerHTML = `
@@ -197,8 +286,13 @@ function renderListaDev() {
         <strong>${escaparTexto(item.titulo)}</strong>
         <span> • ${escaparTexto(item.categoria || "Geral")}</span>
         <span> ${item.destaque ? "★ Destaque" : ""}</span>
+        <div class="dev-pass-wrap">
+          <span>Senha:</span>
+          <code class="dev-pass-code">${escaparTexto(senhaTexto)}</code>
+        </div>
       </div>
       <div class="dev-item-actions">
+        ${item.senha ? `<button type="button" class="btn btn-secondary btn-sm" data-acao="senha">${senhaVisivel ? "Ocultar Senha" : "Ver Senha"}</button>` : ""}
         <button type="button" class="btn btn-secondary btn-sm" data-acao="destaque">
           ${item.destaque ? "Tirar Destaque" : "Destacar"}
         </button>
@@ -208,6 +302,18 @@ function renderListaDev() {
       </div>
     `;
 
+    const btnSenha = row.querySelector('[data-acao="senha"]');
+    if (btnSenha) {
+      btnSenha.addEventListener("click", () => {
+        if (state.senhasReveladas.has(itemKey)) {
+          state.senhasReveladas.delete(itemKey);
+        } else {
+          state.senhasReveladas.add(itemKey);
+        }
+        renderListaDev();
+      });
+    }
+
     row.querySelector('[data-acao="destaque"]').addEventListener("click", () => {
       state.produtos[idx].destaque = !state.produtos[idx].destaque;
       renderFiltros();
@@ -216,6 +322,7 @@ function renderListaDev() {
     });
 
     row.querySelector('[data-acao="excluir"]').addEventListener("click", () => {
+      state.senhasReveladas.delete(itemKey);
       state.produtos.splice(idx, 1);
       renderFiltros();
       renderProdutos();
@@ -436,17 +543,48 @@ el.notifyBtn.addEventListener("click", () => {
   avisarPagamentoParaDono(state.itemAberto);
 });
 
-el.devAddForm.addEventListener("submit", (e) => {
+el.devAddForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!isDevLogado()) return;
+  limparAvisoDev();
+
+  const titulo = el.devTitulo.value.trim();
+  const senha = el.devSenha.value.trim();
+  const categoria = el.devCategoria.value.trim() || "Geral";
+  const status = el.devStatus.value.trim() || "Disponível";
+  const linkFoto = el.devImagem.value.trim();
+  const arquivoFoto = el.devImagemArquivo.files && el.devImagemArquivo.files[0];
+
+  if (!titulo || !senha) {
+    mostrarAvisoDev("Preencha o nome da conta e a senha da conta.");
+    return;
+  }
+
+  let imagemFinal = "";
+  if (arquivoFoto) {
+    try {
+      imagemFinal = await lerArquivoImagemComoDataUrl(arquivoFoto);
+    } catch (err) {
+      mostrarAvisoDev(err.message || "Falha ao carregar a imagem.");
+      return;
+    }
+  } else if (linkFoto) {
+    const validacaoUrl = validarFotoUrl(linkFoto);
+    if (!validacaoUrl.ok) {
+      mostrarAvisoDev(validacaoUrl.erro);
+      return;
+    }
+    imagemFinal = validacaoUrl.valor;
+  }
 
   const novoItem = {
     id: `item-${Date.now()}`,
-    titulo: el.devTitulo.value.trim(),
-    categoria: el.devCategoria.value.trim() || "Geral",
-    status: el.devStatus.value.trim() || "Disponível",
+    titulo,
+    senha,
+    categoria,
+    status,
     destaque: Boolean(el.devDestaque.checked),
-    imagem: el.devImagem.value.trim(),
+    imagem: imagemFinal,
     descricao: el.devDescricao.value.trim()
   };
 
@@ -457,6 +595,7 @@ el.devAddForm.addEventListener("submit", (e) => {
   renderFiltros();
   renderProdutos();
   renderListaDev();
+  mostrarAvisoDev("Conta adicionada ao estoque! Lembre de copiar o produtos.json e salvar no GitHub.", true);
 });
 
 el.copyJsonBtn.addEventListener("click", async () => {
