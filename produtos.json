@@ -1,0 +1,29 @@
+[
+  {
+    "id": "item-1",
+    "titulo": "Pacote Inicial 01",
+    "categoria": "Contas",
+    "preco": 15,
+    "status": "Disponível",
+    "imagem": "",
+    "descricao": "Item de exemplo para você editar ou substituir pelos seus próprios produtos."
+  },
+  {
+    "id": "item-2",
+    "titulo": "Guia Completo de Estratégia",
+    "categoria": "Guias",
+    "preco": 10,
+    "status": "Disponível",
+    "imagem": "",
+    "descricao": "Material organizado com dicas, rotas e recomendações para melhorar seu desempenho."
+  },
+  {
+    "id": "item-3",
+    "titulo": "Combo Especial",
+    "categoria": "Pacotes",
+    "preco": 25,
+    "status": "Sob consulta",
+    "imagem": "",
+    "descricao": "Pacote combinado com suporte direto pelo canal de atendimento configurado."
+  }
+]
