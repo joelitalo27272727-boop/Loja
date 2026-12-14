@@ -1,56 +1,298 @@
-// ================= CONFIGURAÇÃO (RENOMEIE AQUI) =================
+// ================= CONFIGURAÇÃO =================
 const CONFIG = {
-  NOME_DA_LOJA: "Nome da Loja",
-  CANAL_ATENDIMENTO: "whatsapp", // "whatsapp" ou "discord"
+  NOME_DA_LOJA: "Redragon",
+  SUBTITULO_LOJA: "Site em construção.",
+  CANAL_ATENDIMENTO: "discord", // "whatsapp" ou "discord"
   WHATSAPP_NUMERO: "5500000000000", // DDI + DDD + número (apenas dígitos)
-  DISCORD_LINK: "https://discord.com/app", // Link do servidor ou perfil
-  MOEDA_PREFIXO: "R$ "
+  DISCORD_LINK: "https://discord.gg/ytfR8S7qCG",
+
+  // Aviso automático quando alguém clicar em "Avisar que Vou Pagar"
+  DISCORD_WEBHOOK_URL: "https://discord.com/api/webhooks/1582109147149639883/yXu26_gqSmgWYNCmIRlZQhrsYWDtnXzlZpKAGrpW3mhwBp516L08NnHv732YUIJl5WLD",
+
+  // Pix (opcional: preencha para mostrar chave e QR Code no modal)
+  PIX_CHAVE: "",
+  PIX_QR_CODE_URL: "",
+
+  // Login Discord OAuth2 + Área exclusiva do desenvolvedor
+  DISCORD_CLIENT_ID: "COLOQUE_SEU_CLIENT_ID_AQUI",
+  DISCORD_REDIRECT_URI: window.location.origin + window.location.pathname,
+  DEV_DISCORD_ID: "1549753910284259420"
 };
-// ===============================================================
+// ================================================
 
 const state = {
   produtos: [],
   categoriaAtiva: "Todos",
-  busca: ""
+  busca: "",
+  usuario: null,
+  itemAberto: null
 };
 
 const el = {
   storeName: document.getElementById("store-name"),
+  heroTitle: document.getElementById("hero-title"),
+  heroSubtitle: document.getElementById("hero-subtitle"),
   footerStore: document.getElementById("footer-store"),
   searchInput: document.getElementById("search-input"),
   filters: document.getElementById("category-filters"),
+
+  loginBtn: document.getElementById("discord-login-btn"),
+  logoutBtn: document.getElementById("discord-logout-btn"),
+  userSession: document.getElementById("user-session"),
+  userBadge: document.getElementById("user-badge"),
+
+  devPanel: document.getElementById("dev-panel"),
+  devStatusText: document.getElementById("dev-status-text"),
+  devAddForm: document.getElementById("dev-add-form"),
+  devTitulo: document.getElementById("dev-titulo"),
+  devCategoria: document.getElementById("dev-categoria"),
+  devStatus: document.getElementById("dev-status"),
+  devImagem: document.getElementById("dev-imagem"),
+  devDestaque: document.getElementById("dev-destaque"),
+  devDescricao: document.getElementById("dev-descricao"),
+  devItemsList: document.getElementById("dev-items-list"),
+  copyJsonBtn: document.getElementById("copy-json-btn"),
+
+  highlightsSection: document.getElementById("highlights-section"),
+  highlightsGrid: document.getElementById("highlights-grid"),
+  catalogCount: document.getElementById("catalog-count"),
   grid: document.getElementById("catalog-grid"),
+
   modal: document.getElementById("product-modal"),
   modalClose: document.getElementById("modal-close"),
   modalMedia: document.getElementById("modal-media"),
   modalCategory: document.getElementById("modal-category"),
   modalStatus: document.getElementById("modal-status"),
+  modalFeatured: document.getElementById("modal-featured"),
   modalTitle: document.getElementById("modal-title"),
-  modalPrice: document.getElementById("modal-price"),
   modalDesc: document.getElementById("modal-description"),
+  pixBox: document.getElementById("pix-box"),
+  pixKeyText: document.getElementById("pix-key-text"),
+  copyPixBtn: document.getElementById("copy-pix-btn"),
+  pixQrWrap: document.getElementById("pix-qr-wrap"),
+  pixQrImg: document.getElementById("pix-qr-img"),
+  notifyBtn: document.getElementById("modal-notify-btn"),
+  notifyFeedback: document.getElementById("notify-feedback"),
   modalBuyBtn: document.getElementById("modal-buy-btn")
 };
 
+function escaparTexto(valor) {
+  return String(valor ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function urlImagemSegura(url) {
+  const limpo = String(url || "").trim();
+  if (!limpo) return "";
+  try {
+    const parsed = new URL(limpo, window.location.href);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.href : "";
+  } catch {
+    return "";
+  }
+}
+
+function isDevLogado() {
+  return Boolean(state.usuario && String(state.usuario.id) === String(CONFIG.DEV_DISCORD_ID));
+}
+
 function aplicarIdentidade() {
-  document.title = `${CONFIG.NOME_DA_LOJA} — Catálogo`;
+  document.title = CONFIG.NOME_DA_LOJA;
   el.storeName.textContent = CONFIG.NOME_DA_LOJA;
+  el.heroTitle.textContent = CONFIG.NOME_DA_LOJA;
+  el.heroSubtitle.textContent = CONFIG.SUBTITULO_LOJA;
   el.footerStore.textContent = CONFIG.NOME_DA_LOJA;
 }
 
-function formatarPreco(valor) {
-  if (typeof valor === "number") {
-    return `${CONFIG.MOEDA_PREFIXO}${valor.toFixed(2).replace(".", ",")}`;
+function iniciarLoginDiscord() {
+  if (!CONFIG.DISCORD_CLIENT_ID || CONFIG.DISCORD_CLIENT_ID === "COLOQUE_SEU_CLIENT_ID_AQUI") {
+    alert("Configure o DISCORD_CLIENT_ID no topo do app.js para ativar o login com Discord.");
+    return;
   }
-  return String(valor || "Consultar");
+  const params = new URLSearchParams({
+    client_id: CONFIG.DISCORD_CLIENT_ID,
+    redirect_uri: CONFIG.DISCORD_REDIRECT_URI,
+    response_type: "token",
+    scope: "identify"
+  });
+  window.location.href = `https://discord.com/oauth2/authorize?${params.toString()}`;
 }
 
-function montarLinkAtendimento(produto) {
-  const texto = `Olá! Vim pela ${CONFIG.NOME_DA_LOJA} e tenho interesse no item: ${produto.titulo} (${formatarPreco(produto.preco)}).`;
+function sairDiscord() {
+  state.usuario = null;
+  sessionStorage.removeItem("redragon_discord_user");
+  atualizarInterfaceAuth();
+}
+
+async function processarTokenDiscordDaUrl() {
+  const hash = window.location.hash || "";
+  if (!hash.includes("access_token=")) {
+    const salvo = sessionStorage.getItem("redragon_discord_user");
+    if (salvo) {
+      try {
+        state.usuario = JSON.parse(salvo);
+      } catch {
+        state.usuario = null;
+      }
+    }
+    return;
+  }
+
+  const fragmento = new URLSearchParams(hash.replace(/^#/, ""));
+  const token = fragmento.get("access_token");
+  history.replaceState(null, "", window.location.pathname + window.location.search);
+
+  if (!token) return;
+
+  try {
+    const resp = await fetch("https://discord.com/api/users/@me", {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!resp.ok) return;
+    const dados = await resp.json();
+    state.usuario = {
+      id: String(dados.id),
+      username: dados.global_name || dados.username || "Usuário Discord"
+    };
+    sessionStorage.setItem("redragon_discord_user", JSON.stringify(state.usuario));
+  } catch {
+    state.usuario = null;
+  }
+}
+
+function atualizarInterfaceAuth() {
+  if (state.usuario) {
+    el.loginBtn.hidden = true;
+    el.userSession.hidden = false;
+    const tagDev = isDevLogado() ? " [DEV]" : "";
+    el.userBadge.textContent = `${state.usuario.username}${tagDev}`;
+  } else {
+    el.loginBtn.hidden = false;
+    el.userSession.hidden = true;
+    el.userBadge.textContent = "";
+  }
+
+  if (isDevLogado()) {
+    el.devPanel.hidden = false;
+    el.devStatusText.textContent = `Acesso liberado para ID ${state.usuario.id}.`;
+    renderListaDev();
+  } else {
+    el.devPanel.hidden = true;
+    el.devItemsList.innerHTML = "";
+  }
+}
+
+function renderListaDev() {
+  if (!isDevLogado()) return;
+  el.devItemsList.innerHTML = "";
+
+  state.produtos.forEach((item, idx) => {
+    const row = document.createElement("div");
+    row.className = "dev-item-row";
+    row.innerHTML = `
+      <div>
+        <strong>${escaparTexto(item.titulo)}</strong>
+        <span> • ${escaparTexto(item.categoria || "Geral")}</span>
+        <span> ${item.destaque ? "★ Destaque" : ""}</span>
+      </div>
+      <div class="dev-item-actions">
+        <button type="button" class="btn btn-secondary btn-sm" data-acao="destaque">
+          ${item.destaque ? "Tirar Destaque" : "Destacar"}
+        </button>
+        <button type="button" class="btn btn-danger btn-sm" data-acao="excluir">
+          Excluir
+        </button>
+      </div>
+    `;
+
+    row.querySelector('[data-acao="destaque"]').addEventListener("click", () => {
+      state.produtos[idx].destaque = !state.produtos[idx].destaque;
+      renderFiltros();
+      renderProdutos();
+      renderListaDev();
+    });
+
+    row.querySelector('[data-acao="excluir"]').addEventListener("click", () => {
+      state.produtos.splice(idx, 1);
+      renderFiltros();
+      renderProdutos();
+      renderListaDev();
+    });
+
+    el.devItemsList.appendChild(row);
+  });
+}
+
+function montarLinkAtendimento(item) {
+  const texto = `Olá! Vim pelo ${CONFIG.NOME_DA_LOJA} sobre o item: ${item.titulo}.`;
   if (CONFIG.CANAL_ATENDIMENTO === "discord") {
     return CONFIG.DISCORD_LINK;
   }
-  const numeroLimpo = CONFIG.WHATSAPP_NUMERO.replace(/\D/g, "");
+  const numeroLimpo = String(CONFIG.WHATSAPP_NUMERO || "").replace(/\D/g, "");
   return `https://wa.me/${numeroLimpo}?text=${encodeURIComponent(texto)}`;
+}
+
+async function avisarPagamentoParaDono(item) {
+  el.notifyFeedback.hidden = false;
+
+  if (!CONFIG.DISCORD_WEBHOOK_URL) {
+    el.notifyFeedback.textContent =
+      "Aviso automático ainda não configurado no app.js. Use o botão Atendimento para falar e liberar.";
+    return;
+  }
+
+  const compradorInfo = state.usuario
+    ? `${state.usuario.username} (ID: ${state.usuario.id})`
+    : "Visitante não logado";
+
+  const payload = {
+    content: [
+      `🔔 **Novo aviso de pagamento — ${CONFIG.NOME_DA_LOJA}**`,
+      `**Item:** ${item.titulo}`,
+      `**Categoria:** ${item.categoria || "Geral"}`,
+      `**Quem avisou:** ${compradorInfo}`,
+      `**Hora:** ${new Date().toLocaleString("pt-BR")}`
+    ].join("\n")
+  };
+
+  try {
+    const resp = await fetch(CONFIG.DISCORD_WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if (!resp.ok) throw new Error("Falha ao enviar webhook");
+    el.notifyFeedback.textContent =
+      "Aviso enviado! Agora chame no Atendimento com o comprovante para liberar.";
+  } catch {
+    el.notifyFeedback.textContent =
+      "Não foi possível enviar o aviso automático agora. Chame no Atendimento direto.";
+  }
+}
+
+function configurarPixNoModal() {
+  const chave = String(CONFIG.PIX_CHAVE || "").trim();
+  const qrUrl = urlImagemSegura(CONFIG.PIX_QR_CODE_URL);
+
+  if (!chave && !qrUrl) {
+    el.pixBox.hidden = true;
+    return;
+  }
+
+  el.pixBox.hidden = false;
+  el.pixKeyText.textContent = chave || "QR Code disponível abaixo";
+  el.copyPixBtn.hidden = !chave;
+
+  if (qrUrl) {
+    el.pixQrWrap.hidden = false;
+    el.pixQrImg.src = qrUrl;
+  } else {
+    el.pixQrWrap.hidden = true;
+    el.pixQrImg.removeAttribute("src");
+  }
 }
 
 function renderFiltros() {
@@ -85,58 +327,80 @@ function filtrarProdutos() {
   });
 }
 
-function criarThumb(item) {
-  if (item.imagem) {
-    return `<img src="${item.imagem}" alt="${item.titulo}" loading="lazy" />`;
+function criarThumb(item, comRibbon = false) {
+  const ribbon = comRibbon && item.destaque ? `<span class="card-ribbon">Destaque</span>` : "";
+  const imgUrl = urlImagemSegura(item.imagem);
+  if (imgUrl) {
+    return `${ribbon}<img src="${escaparTexto(imgUrl)}" alt="${escaparTexto(item.titulo)}" loading="lazy" />`;
   }
-  return `<span>Sem imagem</span>`;
+  return `${ribbon}<span>Sem imagem</span>`;
+}
+
+function criarCard(item, modoDestaque = false) {
+  const card = document.createElement("article");
+  card.className = `card ${item.destaque ? "is-featured" : ""}`;
+  card.innerHTML = `
+    <div class="card-thumb">${criarThumb(item, Boolean(item.destaque))}</div>
+    <div class="card-content">
+      <div class="card-top">
+        <span class="badge">${escaparTexto(item.categoria || "Geral")}</span>
+        <span class="status-pill">${escaparTexto(item.status || "Disponível")}</span>
+      </div>
+      <h3 class="card-title">${escaparTexto(item.titulo)}</h3>
+      <p class="card-desc">${escaparTexto(item.descricao || "")}</p>
+      <div class="card-footer">
+        <button type="button" class="btn btn-secondary">${modoDestaque ? "Destaque" : "Abrir"}</button>
+      </div>
+    </div>
+  `;
+
+  card.querySelector("button").addEventListener("click", () => abrirModal(item));
+  return card;
 }
 
 function renderProdutos() {
   const lista = filtrarProdutos();
-  el.grid.innerHTML = "";
+  const destaques = lista.filter((item) => Boolean(item.destaque));
 
+  el.catalogCount.textContent = `${lista.length} ${lista.length === 1 ? "item" : "itens"}`;
+
+  if (destaques.length > 0) {
+    el.highlightsSection.hidden = false;
+    el.highlightsGrid.innerHTML = "";
+    destaques.forEach((item) => el.highlightsGrid.appendChild(criarCard(item, true)));
+  } else {
+    el.highlightsSection.hidden = true;
+    el.highlightsGrid.innerHTML = "";
+  }
+
+  el.grid.innerHTML = "";
   if (!lista.length) {
-    el.grid.innerHTML = `<div class="empty-state">Nenhum item encontrado com esse filtro ou busca.</div>`;
+    el.grid.innerHTML = `<div class="empty-state">Nenhum item adicionado ainda.</div>`;
     return;
   }
 
-  lista.forEach((item) => {
-    const card = document.createElement("article");
-    card.className = "card";
-    card.innerHTML = `
-      <div class="card-thumb">${criarThumb(item)}</div>
-      <div class="card-content">
-        <div class="card-top">
-          <span class="badge">${item.categoria || "Geral"}</span>
-          <span class="status-pill">${item.status || "Disponível"}</span>
-        </div>
-        <h3 class="card-title">${item.titulo}</h3>
-        <p class="card-desc">${item.descricao || ""}</p>
-        <div class="card-footer">
-          <span class="price">${formatarPreco(item.preco)}</span>
-          <button type="button" class="btn btn-secondary" data-id="${item.id}">Detalhes</button>
-        </div>
-      </div>
-    `;
-
-    card.querySelector("button").addEventListener("click", () => abrirModal(item));
-    el.grid.appendChild(card);
-  });
+  lista.forEach((item) => el.grid.appendChild(criarCard(item, false)));
 }
 
 function abrirModal(item) {
-  el.modalMedia.innerHTML = criarThumb(item);
+  state.itemAberto = item;
+  el.notifyFeedback.hidden = true;
+  el.notifyFeedback.textContent = "";
+
+  el.modalMedia.innerHTML = criarThumb(item, false);
   el.modalCategory.textContent = item.categoria || "Geral";
   el.modalStatus.textContent = item.status || "Disponível";
+  el.modalFeatured.hidden = !item.destaque;
   el.modalTitle.textContent = item.titulo;
-  el.modalPrice.textContent = formatarPreco(item.preco);
-  el.modalDesc.textContent = item.descricao || "Sem descrição adicional.";
+  el.modalDesc.textContent = item.descricao || "";
   el.modalBuyBtn.href = montarLinkAtendimento(item);
+
+  configurarPixNoModal();
   el.modal.hidden = false;
 }
 
 function fecharModal() {
+  state.itemAberto = null;
   el.modal.hidden = true;
 }
 
@@ -148,10 +412,66 @@ async function carregarProdutos() {
     state.produtos = Array.isArray(dados) ? dados : [];
     renderFiltros();
     renderProdutos();
-  } catch (err) {
-    el.grid.innerHTML = `<div class="empty-state">Não foi possível carregar o catálogo (produtos.json).</div>`;
+    if (isDevLogado()) renderListaDev();
+  } catch {
+    el.highlightsSection.hidden = true;
+    el.catalogCount.textContent = "0 itens";
+    el.grid.innerHTML = `<div class="empty-state">Nenhum item adicionado ainda.</div>`;
   }
 }
+
+el.copyPixBtn.addEventListener("click", async () => {
+  if (!CONFIG.PIX_CHAVE) return;
+  try {
+    await navigator.clipboard.writeText(CONFIG.PIX_CHAVE);
+    el.notifyFeedback.hidden = false;
+    el.notifyFeedback.textContent = "Chave Pix copiada!";
+  } catch {
+    prompt("Copie a chave Pix:", CONFIG.PIX_CHAVE);
+  }
+});
+
+el.notifyBtn.addEventListener("click", () => {
+  if (!state.itemAberto) return;
+  avisarPagamentoParaDono(state.itemAberto);
+});
+
+el.devAddForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!isDevLogado()) return;
+
+  const novoItem = {
+    id: `item-${Date.now()}`,
+    titulo: el.devTitulo.value.trim(),
+    categoria: el.devCategoria.value.trim() || "Geral",
+    status: el.devStatus.value.trim() || "Disponível",
+    destaque: Boolean(el.devDestaque.checked),
+    imagem: el.devImagem.value.trim(),
+    descricao: el.devDescricao.value.trim()
+  };
+
+  state.produtos.push(novoItem);
+  el.devAddForm.reset();
+  el.devStatus.value = "Disponível";
+
+  renderFiltros();
+  renderProdutos();
+  renderListaDev();
+});
+
+el.copyJsonBtn.addEventListener("click", async () => {
+  if (!isDevLogado()) return;
+  const jsonFormatado = JSON.stringify(state.produtos, null, 2);
+  try {
+    await navigator.clipboard.writeText(jsonFormatado);
+    alert("JSON copiado! Cole no seu produtos.json no GitHub.");
+  } catch {
+    prompt("Copie o JSON abaixo:", jsonFormatado);
+  }
+});
+
+el.loginBtn.addEventListener("click", iniciarLoginDiscord);
+el.logoutBtn.addEventListener("click", sairDiscord);
 
 el.searchInput.addEventListener("input", (e) => {
   state.busca = e.target.value;
@@ -166,5 +486,11 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !el.modal.hidden) fecharModal();
 });
 
-aplicarIdentidade();
-carregarProdutos();
+async function iniciarApp() {
+  aplicarIdentidade();
+  await processarTokenDiscordDaUrl();
+  atualizarInterfaceAuth();
+  await carregarProdutos();
+}
+
+iniciarApp();
