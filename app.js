@@ -15,10 +15,7 @@ const CONFIG = {
 
   // Login Discord OAuth2 + Área exclusiva do desenvolvedor
   DISCORD_CLIENT_ID: "1549753910284259420",
-  DISCORD_REDIRECT_URI:
-    window.location.origin === "https://pyrodragon.vercel.app"
-      ? `${window.location.origin}${window.location.pathname}`
-      : "https://pyrodragon.vercel.app",
+  DISCORD_REDIRECT_URI: "https://pyrodragon.vercel.app",
   DEV_DISCORD_ID: "1549753910284259420"
 };
 // ================================================
