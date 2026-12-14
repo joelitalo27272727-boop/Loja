@@ -1,4 +1,5 @@
 // ================= CONFIGURAÇÃO =================
+// Tudo aqui é PÚBLICO: nunca coloque senhas, tokens ou webhooks.
 const CONFIG = {
   NOME_DA_LOJA: "Redragon",
   SUBTITULO_LOJA: "Site em construção.",
@@ -6,26 +7,20 @@ const CONFIG = {
   WHATSAPP_NUMERO: "5500000000000", // DDI + DDD + número (apenas dígitos)
   DISCORD_LINK: "https://discord.gg/ytfR8S7qCG",
 
-  // Aviso automático quando alguém clicar em "Avisar que Vou Pagar"
-  DISCORD_WEBHOOK_URL: "https://discord.com/api/webhooks/1582109147149639883/yXu26_gqSmgWYNCmIRlZQhrsYWDtnXzlZpKAGrpW3mhwBp516L08NnHv732YUIJl5WLD",
-
-  // Pix (opcional: preencha para mostrar chave e QR Code no modal)
+  // Pix
   PIX_CHAVE: "77eec55b-d4b1-4354-9c5a-8d2edb7d7c81",
-  PIX_QR_CODE_URL: "77eec55b-d4b1-4354-9c5a-8d2edb7d7c81",
+  PIX_QR_CODE_URL: "", // ex: "./qrcode.png"
 
-  // --- PARTE 1: APENAS O LOGIN (CLIENT ID DO APP NO DISCORD PORTAL) ---
   LOGIN_CONFIG: {
     CLIENT_ID: "1549753910284259420",
     REDIRECT_URI: "https://pyrodragon.vercel.app"
   },
 
-  // --- PARTE 2: APENAS O PAINEL DO DEV (SEU ID DE CONTA DO DISCORD) ---
+  // IDs de conta do Discord com acesso ao painel
   PAINEL_CONFIG: {
-    DEV_USER_ID: "1549753910284259420",
     DEV_USER_IDS: ["1493415169051852882"]
   },
 
-  // Limite de tamanho para foto enviada do dispositivo (em MB)
   MAX_FOTO_MB: 2
 };
 // ================================================
@@ -33,20 +28,8 @@ const CONFIG = {
 const STORAGE_KEY_USER = "redragon_discord_session_v1";
 
 const DOMINIOS_BLOQUEADOS = new Set([
-  "bit.ly",
-  "tinyurl.com",
-  "t.co",
-  "goo.gl",
-  "ow.ly",
-  "is.gd",
-  "buff.ly",
-  "cutt.ly",
-  "rb.gy",
-  "grabify.link",
-  "iplogger.org",
-  "blasze.com",
-  "2no.co",
-  "yip.su"
+  "bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "buff.ly",
+  "cutt.ly", "rb.gy", "grabify.link", "iplogger.org", "blasze.com", "2no.co", "yip.su"
 ]);
 
 const state = {
@@ -59,55 +42,53 @@ const state = {
   redirecionandoLogin: false
 };
 
+const $ = (id) => document.getElementById(id);
+
 const el = {
-  storeName: document.getElementById("store-name"),
-  heroTitle: document.getElementById("hero-title"),
-  heroSubtitle: document.getElementById("hero-subtitle"),
-  footerStore: document.getElementById("footer-store"),
-  searchInput: document.getElementById("search-input"),
-  filters: document.getElementById("category-filters"),
-
-  loginBtn: document.getElementById("discord-login-btn"),
-  logoutBtn: document.getElementById("discord-logout-btn"),
-  userSession: document.getElementById("user-session"),
-  userBadge: document.getElementById("user-badge"),
-
-  devPanel: document.getElementById("dev-panel"),
-  devStatusText: document.getElementById("dev-status-text"),
-  devAddForm: document.getElementById("dev-add-form"),
-  devTitulo: document.getElementById("dev-titulo"),
-  devSenha: document.getElementById("dev-senha"),
-  devCategoria: document.getElementById("dev-categoria"),
-  devStatus: document.getElementById("dev-status"),
-  devImagem: document.getElementById("dev-imagem"),
-  devImagemArquivo: document.getElementById("dev-imagem-arquivo"),
-  devDestaque: document.getElementById("dev-destaque"),
-  devDescricao: document.getElementById("dev-descricao"),
-  devFeedback: document.getElementById("dev-feedback"),
-  devItemsList: document.getElementById("dev-items-list"),
-  copyJsonBtn: document.getElementById("copy-json-btn"),
-
-  highlightsSection: document.getElementById("highlights-section"),
-  highlightsGrid: document.getElementById("highlights-grid"),
-  catalogCount: document.getElementById("catalog-count"),
-  grid: document.getElementById("catalog-grid"),
-
-  modal: document.getElementById("product-modal"),
-  modalClose: document.getElementById("modal-close"),
-  modalMedia: document.getElementById("modal-media"),
-  modalCategory: document.getElementById("modal-category"),
-  modalStatus: document.getElementById("modal-status"),
-  modalFeatured: document.getElementById("modal-featured"),
-  modalTitle: document.getElementById("modal-title"),
-  modalDesc: document.getElementById("modal-description"),
-  pixBox: document.getElementById("pix-box"),
-  pixKeyText: document.getElementById("pix-key-text"),
-  copyPixBtn: document.getElementById("copy-pix-btn"),
-  pixQrWrap: document.getElementById("pix-qr-wrap"),
-  pixQrImg: document.getElementById("pix-qr-img"),
-  notifyBtn: document.getElementById("modal-notify-btn"),
-  notifyFeedback: document.getElementById("notify-feedback"),
-  modalBuyBtn: document.getElementById("modal-buy-btn")
+  storeName: $("store-name"),
+  heroTitle: $("hero-title"),
+  heroSubtitle: $("hero-subtitle"),
+  footerStore: $("footer-store"),
+  searchInput: $("search-input"),
+  filters: $("category-filters"),
+  loginBtn: $("discord-login-btn"),
+  logoutBtn: $("discord-logout-btn"),
+  userSession: $("user-session"),
+  userBadge: $("user-badge"),
+  devPanel: $("dev-panel"),
+  devStatusText: $("dev-status-text"),
+  devAddForm: $("dev-add-form"),
+  devTitulo: $("dev-titulo"),
+  devSenha: $("dev-senha"),
+  devCategoria: $("dev-categoria"),
+  devStatus: $("dev-status"),
+  devImagem: $("dev-imagem"),
+  devImagemArquivo: $("dev-imagem-arquivo"),
+  devDestaque: $("dev-destaque"),
+  devDescricao: $("dev-descricao"),
+  devFeedback: $("dev-feedback"),
+  devItemsList: $("dev-items-list"),
+  copyJsonBtn: $("copy-json-btn"),
+  highlightsSection: $("highlights-section"),
+  highlightsGrid: $("highlights-grid"),
+  catalogCount: $("catalog-count"),
+  grid: $("catalog-grid"),
+  modal: $("product-modal"),
+  modalClose: $("modal-close"),
+  modalMedia: $("modal-media"),
+  modalCategory: $("modal-category"),
+  modalStatus: $("modal-status"),
+  modalFeatured: $("modal-featured"),
+  modalTitle: $("modal-title"),
+  modalDesc: $("modal-description"),
+  pixBox: $("pix-box"),
+  pixKeyText: $("pix-key-text"),
+  copyPixBtn: $("copy-pix-btn"),
+  pixQrWrap: $("pix-qr-wrap"),
+  pixQrImg: $("pix-qr-img"),
+  notifyBtn: $("modal-notify-btn"),
+  notifyFeedback: $("notify-feedback"),
+  modalBuyBtn: $("modal-buy-btn")
 };
 
 function escaparTexto(valor) {
@@ -133,18 +114,15 @@ function limparAvisoDev() {
 function validarFotoUrl(url) {
   const limpo = String(url || "").trim();
   if (!limpo) return { ok: true, valor: "" };
-
   try {
     const parsed = new URL(limpo, window.location.href);
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
       return { ok: false, erro: "Use apenas links http:// ou https:// para a foto." };
     }
-
     const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
     if (DOMINIOS_BLOQUEADOS.has(host)) {
       return { ok: false, erro: "Links encurtados ou suspeitos de spam não são permitidos." };
     }
-
     return { ok: true, valor: parsed.href };
   } catch {
     return { ok: false, erro: "Link de foto inválido." };
@@ -154,34 +132,24 @@ function validarFotoUrl(url) {
 function urlImagemSegura(url) {
   const limpo = String(url || "").trim();
   if (!limpo) return "";
-
   if (limpo.startsWith("data:image/")) {
     const permitida = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-zA-Z0-9+/=]+$/i.test(limpo);
     return permitida ? limpo : "";
   }
-
   const validacao = validarFotoUrl(limpo);
   return validacao.ok ? validacao.valor : "";
 }
 
 function lerArquivoImagemComoDataUrl(arquivo) {
   return new Promise((resolve, reject) => {
-    if (!arquivo) {
-      resolve("");
-      return;
-    }
-
+    if (!arquivo) return resolve("");
     if (!arquivo.type || !arquivo.type.startsWith("image/")) {
-      reject(new Error("Selecione apenas arquivos de imagem."));
-      return;
+      return reject(new Error("Selecione apenas arquivos de imagem."));
     }
-
     const limiteBytes = (Number(CONFIG.MAX_FOTO_MB) || 2) * 1024 * 1024;
     if (arquivo.size > limiteBytes) {
-      reject(new Error(`A imagem deve ter no máximo ${CONFIG.MAX_FOTO_MB || 2} MB.`));
-      return;
+      return reject(new Error(`A imagem deve ter no máximo ${CONFIG.MAX_FOTO_MB || 2} MB.`));
     }
-
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ""));
     reader.onerror = () => reject(new Error("Não foi possível ler a imagem escolhida."));
@@ -190,30 +158,16 @@ function lerArquivoImagemComoDataUrl(arquivo) {
 }
 
 function getLoginClientId() {
-  const id = String(CONFIG.LOGIN_CONFIG?.CLIENT_ID || "").trim();
-  if (!id || id.startsWith("COLOQUE_AQUI")) return "";
-  return id;
+  return String(CONFIG.LOGIN_CONFIG?.CLIENT_ID || "").trim();
 }
 
 function getLoginRedirectUri() {
-  return String(CONFIG.LOGIN_CONFIG?.REDIRECT_URI || "https://pyrodragon.vercel.app").trim();
-}
-
-function getPainelDevIds() {
-  const lista = Array.isArray(CONFIG.PAINEL_CONFIG?.DEV_USER_IDS)
-    ? CONFIG.PAINEL_CONFIG.DEV_USER_IDS
-    : [];
-  const unico = CONFIG.PAINEL_CONFIG?.DEV_USER_ID;
-  return new Set(
-    [...lista, unico]
-      .map((id) => String(id || "").trim())
-      .filter((id) => id && !id.startsWith("COLOQUE_AQUI"))
-  );
+  return String(CONFIG.LOGIN_CONFIG?.REDIRECT_URI || "").trim();
 }
 
 function isDevLogado() {
-  if (!state.usuario || !state.usuario.id) return false;
-  return getPainelDevIds().has(String(state.usuario.id).trim());
+  if (!state.usuario?.id) return false;
+  return CONFIG.PAINEL_CONFIG.DEV_USER_IDS.includes(String(state.usuario.id));
 }
 
 function aplicarIdentidade() {
@@ -226,24 +180,21 @@ function aplicarIdentidade() {
 
 function iniciarLoginDiscord() {
   if (state.usuario || state.redirecionandoLogin) return;
-
   const clientId = getLoginClientId();
   if (!clientId) {
-    alert("Configure LOGIN_CONFIG.CLIENT_ID com o Client ID do seu aplicativo no Discord Developer Portal.");
+    alert("Configure LOGIN_CONFIG.CLIENT_ID.");
     return;
   }
-
   state.redirecionandoLogin = true;
   el.loginBtn.disabled = true;
   el.loginBtn.textContent = "Redirecionando...";
-
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: getLoginRedirectUri(),
     response_type: "token",
     scope: "identify"
   });
-  window.location.href = `https://discord.com/oauth2/authorize?${params.toString()}`;
+  window.location.href = `https://discord.com/oauth2/authorize?${params}`;
 }
 
 function sairDiscord() {
@@ -251,22 +202,14 @@ function sairDiscord() {
   state.redirecionandoLogin = false;
   state.senhasReveladas.clear();
   localStorage.removeItem(STORAGE_KEY_USER);
-  sessionStorage.removeItem("redragon_discord_user");
-  el.loginBtn.disabled = false;
-  el.loginBtn.textContent = "Entrar com Discord";
   atualizarInterfaceAuth();
 }
 
 function lerSessaoSalva() {
-  const bruto = localStorage.getItem(STORAGE_KEY_USER) || sessionStorage.getItem("redragon_discord_user");
-  if (!bruto) return null;
   try {
-    const parsed = JSON.parse(bruto);
-    if (parsed && parsed.id) {
-      return {
-        id: String(parsed.id),
-        username: String(parsed.username || "Usuário Discord")
-      };
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY_USER));
+    if (parsed?.id) {
+      return { id: String(parsed.id), username: String(parsed.username || "Usuário Discord") };
     }
   } catch {
     return null;
@@ -275,29 +218,19 @@ function lerSessaoSalva() {
 }
 
 async function processarTokenDiscordDaUrl() {
+  state.usuario = lerSessaoSalva();
   const hash = window.location.hash || "";
-  if (!hash.includes("access_token=")) {
-    state.usuario = lerSessaoSalva();
-    return;
-  }
+  if (!hash.includes("access_token=")) return;
 
-  const fragmento = new URLSearchParams(hash.replace(/^#/, ""));
-  const token = fragmento.get("access_token");
+  const token = new URLSearchParams(hash.slice(1)).get("access_token");
   history.replaceState(null, "", window.location.pathname + window.location.search);
-
-  if (!token) {
-    state.usuario = lerSessaoSalva();
-    return;
-  }
+  if (!token) return;
 
   try {
     const resp = await fetch("https://discord.com/api/users/@me", {
       headers: { Authorization: `Bearer ${token}` }
     });
-    if (!resp.ok) {
-      state.usuario = lerSessaoSalva();
-      return;
-    }
+    if (!resp.ok) return;
     const dados = await resp.json();
     state.usuario = {
       id: String(dados.id),
@@ -305,23 +238,19 @@ async function processarTokenDiscordDaUrl() {
     };
     localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(state.usuario));
   } catch {
-    state.usuario = lerSessaoSalva();
+    // mantém a sessão salva
   }
 }
 
 function atualizarInterfaceAuth() {
   if (state.usuario) {
     el.loginBtn.hidden = true;
-    el.loginBtn.disabled = true;
     el.userSession.hidden = false;
-    const tagDev = isDevLogado() ? " [DEV]" : "";
-    el.userBadge.textContent = `${state.usuario.username}${tagDev}`;
+    el.userBadge.textContent = `${state.usuario.username}${isDevLogado() ? " [DEV]" : ""}`;
   } else {
     el.loginBtn.hidden = false;
     el.loginBtn.disabled = state.redirecionandoLogin;
-    if (!state.redirecionandoLogin) {
-      el.loginBtn.textContent = "Entrar com Discord";
-    }
+    if (!state.redirecionandoLogin) el.loginBtn.textContent = "Entrar com Discord";
     el.userSession.hidden = true;
     el.userBadge.textContent = "";
   }
@@ -336,16 +265,19 @@ function atualizarInterfaceAuth() {
   }
 }
 
-function apagarItemDoEstoque(idx) {
-  const itemKey = String(state.produtos[idx]?.id || idx);
-  if (state.itemAberto && state.itemAberto.id === state.produtos[idx]?.id) {
-    fecharModal();
-  }
-  state.senhasReveladas.delete(itemKey);
-  state.produtos.splice(idx, 1);
+function atualizarTudo() {
   renderFiltros();
   renderProdutos();
   renderListaDev();
+}
+
+function apagarItemDoEstoque(idx) {
+  const item = state.produtos[idx];
+  if (!confirm(`Excluir "${item.titulo}"?`)) return;
+  if (state.itemAberto === item) fecharModal();
+  state.senhasReveladas.clear();
+  state.produtos.splice(idx, 1);
+  atualizarTudo();
 }
 
 function renderListaDev() {
@@ -371,86 +303,62 @@ function renderListaDev() {
       </div>
       <div class="dev-item-actions">
         ${item.senha ? `<button type="button" class="btn btn-secondary btn-sm" data-acao="senha">${senhaVisivel ? "Ocultar Senha" : "Ver Senha"}</button>` : ""}
-        <button type="button" class="btn btn-secondary btn-sm" data-acao="destaque">
-          ${item.destaque ? "Tirar Destaque" : "Destacar"}
-        </button>
-        <button type="button" class="btn btn-danger btn-sm" data-acao="excluir">
-          Excluir
-        </button>
+        <button type="button" class="btn btn-secondary btn-sm" data-acao="destaque">${item.destaque ? "Tirar Destaque" : "Destacar"}</button>
+        <button type="button" class="btn btn-danger btn-sm" data-acao="excluir">Excluir</button>
       </div>
     `;
 
-    const btnSenha = row.querySelector('[data-acao="senha"]');
-    if (btnSenha) {
-      btnSenha.addEventListener("click", () => {
-        if (state.senhasReveladas.has(itemKey)) {
-          state.senhasReveladas.delete(itemKey);
-        } else {
-          state.senhasReveladas.add(itemKey);
-        }
-        renderListaDev();
-      });
-    }
-
-    row.querySelector('[data-acao="destaque"]').addEventListener("click", () => {
-      state.produtos[idx].destaque = !state.produtos[idx].destaque;
-      renderFiltros();
-      renderProdutos();
+    row.querySelector('[data-acao="senha"]')?.addEventListener("click", () => {
+      if (senhaVisivel) state.senhasReveladas.delete(itemKey);
+      else state.senhasReveladas.add(itemKey);
       renderListaDev();
     });
-
-    row.querySelector('[data-acao="excluir"]').addEventListener("click", () => {
-      apagarItemDoEstoque(idx);
+    row.querySelector('[data-acao="destaque"]').addEventListener("click", () => {
+      item.destaque = !item.destaque;
+      atualizarTudo();
     });
+    row.querySelector('[data-acao="excluir"]').addEventListener("click", () => apagarItemDoEstoque(idx));
 
     el.devItemsList.appendChild(row);
   });
 }
 
 function montarLinkAtendimento(item) {
+  if (CONFIG.CANAL_ATENDIMENTO === "discord") return CONFIG.DISCORD_LINK;
   const texto = `Olá! Vim pelo ${CONFIG.NOME_DA_LOJA} sobre o item: ${item.titulo}.`;
-  if (CONFIG.CANAL_ATENDIMENTO === "discord") {
-    return CONFIG.DISCORD_LINK;
-  }
-  const numeroLimpo = String(CONFIG.WHATSAPP_NUMERO || "").replace(/\D/g, "");
-  return `https://wa.me/${numeroLimpo}?text=${encodeURIComponent(texto)}`;
+  const numero = String(CONFIG.WHATSAPP_NUMERO || "").replace(/\D/g, "");
+  return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
 }
 
 async function avisarPagamentoParaDono(item) {
   el.notifyFeedback.hidden = false;
+  el.notifyFeedback.textContent = "Enviando aviso...";
+  el.notifyBtn.disabled = true;
 
-  if (!CONFIG.DISCORD_WEBHOOK_URL) {
-    el.notifyFeedback.textContent =
-      "Aviso automático ainda não configurado no app.js. Use o botão Atendimento para falar e liberar.";
-    return;
-  }
-
-  const compradorInfo = state.usuario
+  const comprador = state.usuario
     ? `${state.usuario.username} (ID: ${state.usuario.id})`
     : "Visitante não logado";
 
-  const payload = {
-    content: [
-      `🔔 **Novo aviso de pagamento — ${CONFIG.NOME_DA_LOJA}**`,
-      `**Item:** ${item.titulo}`,
-      `**Categoria:** ${item.categoria || "Geral"}`,
-      `**Quem avisou:** ${compradorInfo}`,
-      `**Hora:** ${new Date().toLocaleString("pt-BR")}`
-    ].join("\n")
-  };
+  const content = [
+    `🔔 **Novo aviso de pagamento — ${CONFIG.NOME_DA_LOJA}**`,
+    `**Item:** ${item.titulo}`,
+    `**Categoria:** ${item.categoria || "Geral"}`,
+    `**Quem avisou:** ${comprador}`,
+    `**Hora:** ${new Date().toLocaleString("pt-BR")}`
+  ].join("\n");
 
   try {
-    const resp = await fetch(CONFIG.DISCORD_WEBHOOK_URL, {
+    const resp = await fetch("/api/avisar", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
+      body: JSON.stringify({ content })
     });
-    if (!resp.ok) throw new Error("Falha ao enviar webhook");
-    el.notifyFeedback.textContent =
-      "Aviso enviado! Agora chame no Atendimento com o comprovante para liberar.";
+    if (!resp.ok) throw new Error("Falha ao enviar aviso");
+    el.notifyFeedback.textContent = "Aviso enviado! Agora chame no Atendimento com o comprovante para liberar.";
   } catch {
-    el.notifyFeedback.textContent =
-      "Não foi possível enviar o aviso automático agora. Chame no Atendimento direto.";
+    el.notifyFeedback.textContent = "Não foi possível enviar o aviso automático agora. Chame no Atendimento direto.";
+  } finally {
+    setTimeout(() => (el.notifyBtn.disabled = false), 10000);
   }
 }
 
@@ -458,26 +366,17 @@ function configurarPixNoModal() {
   const chave = String(CONFIG.PIX_CHAVE || "").trim();
   const qrUrl = urlImagemSegura(CONFIG.PIX_QR_CODE_URL);
 
-  if (!chave && !qrUrl) {
-    el.pixBox.hidden = true;
-    return;
-  }
-
-  el.pixBox.hidden = false;
+  el.pixBox.hidden = !chave && !qrUrl;
   el.pixKeyText.textContent = chave || "QR Code disponível abaixo";
   el.copyPixBtn.hidden = !chave;
-
-  if (qrUrl) {
-    el.pixQrWrap.hidden = false;
-    el.pixQrImg.src = qrUrl;
-  } else {
-    el.pixQrWrap.hidden = true;
-    el.pixQrImg.removeAttribute("src");
-  }
+  el.pixQrWrap.hidden = !qrUrl;
+  if (qrUrl) el.pixQrImg.src = qrUrl;
+  else el.pixQrImg.removeAttribute("src");
 }
 
 function renderFiltros() {
   const categorias = ["Todos", ...new Set(state.produtos.map((p) => p.categoria).filter(Boolean))];
+  if (!categorias.includes(state.categoriaAtiva)) state.categoriaAtiva = "Todos";
   el.filters.innerHTML = "";
 
   categorias.forEach((cat) => {
@@ -495,15 +394,11 @@ function renderFiltros() {
 }
 
 function filtrarProdutos() {
+  const termo = state.busca.trim().toLowerCase();
   return state.produtos.filter((item) => {
-    const bateCategoria =
-      state.categoriaAtiva === "Todos" || item.categoria === state.categoriaAtiva;
-    const termo = state.busca.trim().toLowerCase();
-    const bateBusca =
-      !termo ||
-      String(item.titulo || "").toLowerCase().includes(termo) ||
-      String(item.categoria || "").toLowerCase().includes(termo) ||
-      String(item.descricao || "").toLowerCase().includes(termo);
+    const bateCategoria = state.categoriaAtiva === "Todos" || item.categoria === state.categoriaAtiva;
+    const bateBusca = !termo || [item.titulo, item.categoria, item.descricao]
+      .some((campo) => String(campo || "").toLowerCase().includes(termo));
     return bateCategoria && bateBusca;
   });
 }
@@ -521,7 +416,7 @@ function criarCard(item, modoDestaque = false) {
   const card = document.createElement("article");
   card.className = `card ${item.destaque ? "is-featured" : ""}`;
   card.innerHTML = `
-    <div class="card-thumb">${criarThumb(item, Boolean(item.destaque))}</div>
+    <div class="card-thumb">${criarThumb(item, true)}</div>
     <div class="card-content">
       <div class="card-top">
         <span class="badge">${escaparTexto(item.categoria || "Geral")}</span>
@@ -534,48 +429,38 @@ function criarCard(item, modoDestaque = false) {
       </div>
     </div>
   `;
-
   card.querySelector("button").addEventListener("click", () => abrirModal(item));
   return card;
 }
 
 function renderProdutos() {
   const lista = filtrarProdutos();
-  const destaques = lista.filter((item) => Boolean(item.destaque));
+  const destaques = lista.filter((item) => item.destaque);
 
   el.catalogCount.textContent = `${lista.length} ${lista.length === 1 ? "item" : "itens"}`;
-
-  if (destaques.length > 0) {
-    el.highlightsSection.hidden = false;
-    el.highlightsGrid.innerHTML = "";
-    destaques.forEach((item) => el.highlightsGrid.appendChild(criarCard(item, true)));
-  } else {
-    el.highlightsSection.hidden = true;
-    el.highlightsGrid.innerHTML = "";
-  }
+  el.highlightsSection.hidden = !destaques.length;
+  el.highlightsGrid.innerHTML = "";
+  destaques.forEach((item) => el.highlightsGrid.appendChild(criarCard(item, true)));
 
   el.grid.innerHTML = "";
   if (!lista.length) {
-    el.grid.innerHTML = `<div class="empty-state">Nenhum item adicionado ainda.</div>`;
+    el.grid.innerHTML = `<div class="empty-state">Nenhum item encontrado.</div>`;
     return;
   }
-
-  lista.forEach((item) => el.grid.appendChild(criarCard(item, false)));
+  lista.forEach((item) => el.grid.appendChild(criarCard(item)));
 }
 
 function abrirModal(item) {
   state.itemAberto = item;
   el.notifyFeedback.hidden = true;
   el.notifyFeedback.textContent = "";
-
-  el.modalMedia.innerHTML = criarThumb(item, false);
+  el.modalMedia.innerHTML = criarThumb(item);
   el.modalCategory.textContent = item.categoria || "Geral";
   el.modalStatus.textContent = item.status || "Disponível";
   el.modalFeatured.hidden = !item.destaque;
   el.modalTitle.textContent = item.titulo;
   el.modalDesc.textContent = item.descricao || "";
   el.modalBuyBtn.href = montarLinkAtendimento(item);
-
   configurarPixNoModal();
   el.modal.hidden = false;
 }
@@ -591,18 +476,15 @@ async function carregarProdutos() {
     if (!resp.ok) throw new Error("Falha ao carregar produtos.json");
     const dados = await resp.json();
     state.produtos = Array.isArray(dados) ? dados : [];
-    renderFiltros();
-    renderProdutos();
-    if (isDevLogado()) renderListaDev();
+    atualizarTudo();
   } catch {
     el.highlightsSection.hidden = true;
     el.catalogCount.textContent = "0 itens";
-    el.grid.innerHTML = `<div class="empty-state">Nenhum item adicionado ainda.</div>`;
+    el.grid.innerHTML = `<div class="empty-state">Não foi possível carregar os itens.</div>`;
   }
 }
 
 el.copyPixBtn.addEventListener("click", async () => {
-  if (!CONFIG.PIX_CHAVE) return;
   try {
     await navigator.clipboard.writeText(CONFIG.PIX_CHAVE);
     el.notifyFeedback.hidden = false;
@@ -613,8 +495,7 @@ el.copyPixBtn.addEventListener("click", async () => {
 });
 
 el.notifyBtn.addEventListener("click", () => {
-  if (!state.itemAberto) return;
-  avisarPagamentoParaDono(state.itemAberto);
+  if (state.itemAberto) avisarPagamentoParaDono(state.itemAberto);
 });
 
 el.devAddForm.addEventListener("submit", async (e) => {
@@ -624,10 +505,8 @@ el.devAddForm.addEventListener("submit", async (e) => {
 
   const titulo = el.devTitulo.value.trim();
   const senha = el.devSenha.value.trim();
-  const categoria = el.devCategoria.value.trim() || "Geral";
-  const status = el.devStatus.value.trim() || "Disponível";
   const linkFoto = el.devImagem.value.trim();
-  const arquivoFoto = el.devImagemArquivo.files && el.devImagemArquivo.files[0];
+  const arquivoFoto = el.devImagemArquivo.files?.[0];
 
   if (!titulo || !senha) {
     mostrarAvisoDev("Preencha o nome da conta e a senha da conta.");
@@ -643,60 +522,57 @@ el.devAddForm.addEventListener("submit", async (e) => {
       return;
     }
   } else if (linkFoto) {
-    const validacaoUrl = validarFotoUrl(linkFoto);
-    if (!validacaoUrl.ok) {
-      mostrarAvisoDev(validacaoUrl.erro);
+    const validacao = validarFotoUrl(linkFoto);
+    if (!validacao.ok) {
+      mostrarAvisoDev(validacao.erro);
       return;
     }
-    imagemFinal = validacaoUrl.valor;
+    imagemFinal = validacao.valor;
   }
 
-  const novoItem = {
+  state.produtos.push({
     id: `item-${Date.now()}`,
     titulo,
     senha,
-    categoria,
-    status,
-    destaque: Boolean(el.devDestaque.checked),
+    categoria: el.devCategoria.value.trim() || "Geral",
+    status: el.devStatus.value.trim() || "Disponível",
+    destaque: el.devDestaque.checked,
     imagem: imagemFinal,
     descricao: el.devDescricao.value.trim()
-  };
-
-  state.produtos.push(novoItem);
+  });
   el.devAddForm.reset();
   el.devStatus.value = "Disponível";
-
-  renderFiltros();
-  renderProdutos();
-  renderListaDev();
-  mostrarAvisoDev("Conta adicionada ao estoque! Lembre de copiar o produtos.json e salvar no GitHub.", true);
+  atualizarTudo();
+  mostrarAvisoDev("Conta adicionada! Guarde a senha em outro lugar (ela não vai pro JSON) e salve o produtos.json no GitHub.", true);
 });
 
 el.copyJsonBtn.addEventListener("click", async () => {
   if (!isDevLogado()) return;
-  const jsonFormatado = JSON.stringify(state.produtos, null, 2);
+  // as senhas ficam de fora do arquivo público
+  const json = JSON.stringify(state.produtos.map(({ senha, ...item }) => item), null, 2);
   try {
-    await navigator.clipboard.writeText(jsonFormatado);
-    alert("JSON copiado! Cole no seu produtos.json no GitHub.");
+    await navigator.clipboard.writeText(json);
+    alert("JSON copiado (sem senhas)! Cole no seu produtos.json no GitHub.");
   } catch {
-    prompt("Copie o JSON abaixo:", jsonFormatado);
+    prompt("Copie o JSON abaixo:", json);
   }
 });
 
 el.loginBtn.addEventListener("click", iniciarLoginDiscord);
 el.logoutBtn.addEventListener("click", sairDiscord);
-
 el.searchInput.addEventListener("input", (e) => {
   state.busca = e.target.value;
   renderProdutos();
 });
-
 el.modalClose.addEventListener("click", fecharModal);
 el.modal.addEventListener("click", (e) => {
   if (e.target === el.modal) fecharModal();
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !el.modal.hidden) fecharModal();
+});
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) location.reload();
 });
 
 async function iniciarApp() {
