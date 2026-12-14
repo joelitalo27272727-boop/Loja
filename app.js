@@ -23,6 +23,8 @@ const CONFIG = {
 };
 // ================================================
 
+const STORAGE_KEY_USER = "redragon_discord_session_v1";
+
 const DOMINIOS_BLOQUEADOS = new Set([
   "bit.ly",
   "tinyurl.com",
@@ -46,7 +48,8 @@ const state = {
   busca: "",
   usuario: null,
   itemAberto: null,
-  senhasReveladas: new Set()
+  senhasReveladas: new Set(),
+  redirecionandoLogin: false
 };
 
 const el = {
@@ -180,7 +183,7 @@ function lerArquivoImagemComoDataUrl(arquivo) {
 }
 
 function isDevLogado() {
-  return Boolean(state.usuario && String(state.usuario.id) === String(CONFIG.DEV_DISCORD_ID));
+  return Boolean(state.usuario && String(state.usuario.id).trim() === String(CONFIG.DEV_DISCORD_ID).trim());
 }
 
 function aplicarIdentidade() {
@@ -192,10 +195,17 @@ function aplicarIdentidade() {
 }
 
 function iniciarLoginDiscord() {
+  if (state.usuario || state.redirecionandoLogin) return;
+
   if (!CONFIG.DISCORD_CLIENT_ID || CONFIG.DISCORD_CLIENT_ID === "COLOQUE_SEU_CLIENT_ID_AQUI") {
     alert("Configure o DISCORD_CLIENT_ID no topo do app.js para ativar o login com Discord.");
     return;
   }
+
+  state.redirecionandoLogin = true;
+  el.loginBtn.disabled = true;
+  el.loginBtn.textContent = "Redirecionando...";
+
   const params = new URLSearchParams({
     client_id: CONFIG.DISCORD_CLIENT_ID,
     redirect_uri: CONFIG.DISCORD_REDIRECT_URI,
@@ -207,22 +217,36 @@ function iniciarLoginDiscord() {
 
 function sairDiscord() {
   state.usuario = null;
+  state.redirecionandoLogin = false;
   state.senhasReveladas.clear();
+  localStorage.removeItem(STORAGE_KEY_USER);
   sessionStorage.removeItem("redragon_discord_user");
+  el.loginBtn.disabled = false;
+  el.loginBtn.textContent = "Entrar com Discord";
   atualizarInterfaceAuth();
+}
+
+function lerSessaoSalva() {
+  const bruto = localStorage.getItem(STORAGE_KEY_USER) || sessionStorage.getItem("redragon_discord_user");
+  if (!bruto) return null;
+  try {
+    const parsed = JSON.parse(bruto);
+    if (parsed && parsed.id) {
+      return {
+        id: String(parsed.id),
+        username: String(parsed.username || "Usuário Discord")
+      };
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 async function processarTokenDiscordDaUrl() {
   const hash = window.location.hash || "";
   if (!hash.includes("access_token=")) {
-    const salvo = sessionStorage.getItem("redragon_discord_user");
-    if (salvo) {
-      try {
-        state.usuario = JSON.parse(salvo);
-      } catch {
-        state.usuario = null;
-      }
-    }
+    state.usuario = lerSessaoSalva();
     return;
   }
 
@@ -230,32 +254,43 @@ async function processarTokenDiscordDaUrl() {
   const token = fragmento.get("access_token");
   history.replaceState(null, "", window.location.pathname + window.location.search);
 
-  if (!token) return;
+  if (!token) {
+    state.usuario = lerSessaoSalva();
+    return;
+  }
 
   try {
     const resp = await fetch("https://discord.com/api/users/@me", {
       headers: { Authorization: `Bearer ${token}` }
     });
-    if (!resp.ok) return;
+    if (!resp.ok) {
+      state.usuario = lerSessaoSalva();
+      return;
+    }
     const dados = await resp.json();
     state.usuario = {
       id: String(dados.id),
       username: dados.global_name || dados.username || "Usuário Discord"
     };
-    sessionStorage.setItem("redragon_discord_user", JSON.stringify(state.usuario));
+    localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(state.usuario));
   } catch {
-    state.usuario = null;
+    state.usuario = lerSessaoSalva();
   }
 }
 
 function atualizarInterfaceAuth() {
   if (state.usuario) {
     el.loginBtn.hidden = true;
+    el.loginBtn.disabled = true;
     el.userSession.hidden = false;
     const tagDev = isDevLogado() ? " [DEV]" : "";
     el.userBadge.textContent = `${state.usuario.username}${tagDev}`;
   } else {
     el.loginBtn.hidden = false;
+    el.loginBtn.disabled = state.redirecionandoLogin;
+    if (!state.redirecionandoLogin) {
+      el.loginBtn.textContent = "Entrar com Discord";
+    }
     el.userSession.hidden = true;
     el.userBadge.textContent = "";
   }
