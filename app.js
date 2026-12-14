@@ -13,10 +13,13 @@ const CONFIG = {
   PIX_CHAVE: "",
   PIX_QR_CODE_URL: "",
 
-  // Login Discord OAuth2 + Área exclusiva do desenvolvedor
-  DISCORD_CLIENT_ID: "1493415169051852882",
+  // Login Discord OAuth2 (use aqui o Application ID do seu app no Discord Developer Portal)
+  DISCORD_CLIENT_ID: "COLOQUE_AQUI_O_CLIENT_ID_DO_APP",
   DISCORD_REDIRECT_URI: "https://pyrodragon.vercel.app",
+
+  // ID da sua conta oficial do Discord para liberar o Painel do Desenvolvedor
   DEV_DISCORD_ID: "1493415169051852882",
+  DEV_DISCORD_IDS: ["1493415169051852882"],
 
   // Limite de tamanho para foto enviada do dispositivo (em MB)
   MAX_FOTO_MB: 2
@@ -182,8 +185,18 @@ function lerArquivoImagemComoDataUrl(arquivo) {
   });
 }
 
+function obterIdsDevsAutorizados() {
+  const lista = Array.isArray(CONFIG.DEV_DISCORD_IDS) ? CONFIG.DEV_DISCORD_IDS : [];
+  const combinados = [...lista, CONFIG.DEV_DISCORD_ID]
+    .map((id) => String(id || "").trim())
+    .filter(Boolean);
+  return new Set(combinados);
+}
+
 function isDevLogado() {
-  return Boolean(state.usuario && String(state.usuario.id).trim() === String(CONFIG.DEV_DISCORD_ID).trim());
+  if (!state.usuario || !state.usuario.id) return false;
+  const devs = obterIdsDevsAutorizados();
+  return devs.has(String(state.usuario.id).trim());
 }
 
 function aplicarIdentidade() {
@@ -197,8 +210,8 @@ function aplicarIdentidade() {
 function iniciarLoginDiscord() {
   if (state.usuario || state.redirecionandoLogin) return;
 
-  if (!CONFIG.DISCORD_CLIENT_ID || CONFIG.DISCORD_CLIENT_ID === "COLOQUE_SEU_CLIENT_ID_AQUI") {
-    alert("Configure o DISCORD_CLIENT_ID no topo do app.js para ativar o login com Discord.");
+  if (!CONFIG.DISCORD_CLIENT_ID || CONFIG.DISCORD_CLIENT_ID === "COLOQUE_AQUI_O_CLIENT_ID_DO_APP") {
+    alert("Configure o DISCORD_CLIENT_ID com o ID do aplicativo no Discord Developer Portal.");
     return;
   }
 
