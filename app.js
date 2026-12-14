@@ -11,7 +11,7 @@ const CONFIG = {
 
   // Pix (opcional: preencha para mostrar chave e QR Code no modal)
   PIX_CHAVE: "77eec55b-d4b1-4354-9c5a-8d2edb7d7c81",
-  PIX_QR_CODE_URL: "",
+  PIX_QR_CODE_URL: "77eec55b-d4b1-4354-9c5a-8d2edb7d7c81",
 
   // --- PARTE 1: APENAS O LOGIN (CLIENT ID DO APP NO DISCORD PORTAL) ---
   LOGIN_CONFIG: {
@@ -31,7 +31,6 @@ const CONFIG = {
 // ================================================
 
 const STORAGE_KEY_USER = "redragon_discord_session_v1";
-const STORAGE_KEY_STOCK = "redragon_estoque_local_v1";
 
 const DOMINIOS_BLOQUEADOS = new Set([
   "bit.ly",
@@ -117,25 +116,6 @@ function escaparTexto(valor) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
-}
-
-function salvarEstoqueLocal() {
-  try {
-    localStorage.setItem(STORAGE_KEY_STOCK, JSON.stringify(state.produtos));
-  } catch {
-    // Ignora falha de cota caso a imagem seja grande
-  }
-}
-
-function lerEstoqueLocal() {
-  const bruto = localStorage.getItem(STORAGE_KEY_STOCK);
-  if (!bruto) return null;
-  try {
-    const parsed = JSON.parse(bruto);
-    return Array.isArray(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
 }
 
 function mostrarAvisoDev(mensagem, sucesso = false) {
@@ -356,6 +336,18 @@ function atualizarInterfaceAuth() {
   }
 }
 
+function apagarItemDoEstoque(idx) {
+  const itemKey = String(state.produtos[idx]?.id || idx);
+  if (state.itemAberto && state.itemAberto.id === state.produtos[idx]?.id) {
+    fecharModal();
+  }
+  state.senhasReveladas.delete(itemKey);
+  state.produtos.splice(idx, 1);
+  renderFiltros();
+  renderProdutos();
+  renderListaDev();
+}
+
 function renderListaDev() {
   if (!isDevLogado()) return;
   el.devItemsList.innerHTML = "";
@@ -402,33 +394,13 @@ function renderListaDev() {
 
     row.querySelector('[data-acao="destaque"]').addEventListener("click", () => {
       state.produtos[idx].destaque = !state.produtos[idx].destaque;
-      salvarEstoqueLocal();
       renderFiltros();
       renderProdutos();
       renderListaDev();
     });
 
     row.querySelector('[data-acao="excluir"]').addEventListener("click", () => {
-      const itemApagado = state.produtos[idx];
-      if (state.itemAberto && state.itemAberto.id === itemApagado?.id) {
-        fecharModal();
-      }
-      state.senhasReveladas.delete(itemKey);
-      state.produtos.splice(idx, 1);
-      salvarEstoqueLocal();
-      if (
-        state.categoriaAtiva !== "Todos" &&
-        !state.produtos.some((p) => p.categoria === state.categoriaAtiva)
-      ) {
-        state.categoriaAtiva = "Todos";
-      }
-      renderFiltros();
-      renderProdutos();
-      renderListaDev();
-      mostrarAvisoDev(
-        `"${itemApagado?.titulo || "Item"}" apagado do estoque para ninguém comprar.`,
-        true
-      );
+      apagarItemDoEstoque(idx);
     });
 
     el.devItemsList.appendChild(row);
@@ -614,15 +586,6 @@ function fecharModal() {
 }
 
 async function carregarProdutos() {
-  const estoqueSalvo = lerEstoqueLocal();
-  if (estoqueSalvo) {
-    state.produtos = estoqueSalvo;
-    renderFiltros();
-    renderProdutos();
-    if (isDevLogado()) renderListaDev();
-    return;
-  }
-
   try {
     const resp = await fetch("./produtos.json", { cache: "no-store" });
     if (!resp.ok) throw new Error("Falha ao carregar produtos.json");
@@ -700,7 +663,6 @@ el.devAddForm.addEventListener("submit", async (e) => {
   };
 
   state.produtos.push(novoItem);
-  salvarEstoqueLocal();
   el.devAddForm.reset();
   el.devStatus.value = "Disponível";
 
