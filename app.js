@@ -10,8 +10,8 @@ const CONFIG = {
   DISCORD_WEBHOOK_URL: "https://discord.com/api/webhooks/1582109147149639883/yXu26_gqSmgWYNCmIRlZQhrsYWDtnXzlZpKAGrpW3mhwBp516L08NnHv732YUIJl5WLD",
 
   // Pix (opcional: preencha para mostrar chave e QR Code no modal)
-  PIX_CHAVE: "joelitalo27272727@gmail.com",
-  PIX_QR_CODE_URL: "joelitalo27272727@gmail.com",
+  PIX_CHAVE: "77eec55b-d4b1-4354-9c5a-8d2edb7d7c81",
+  PIX_QR_CODE_URL: "77eec55b-d4b1-4354-9c5a-8d2edb7d7c81",
 
   // --- PARTE 1: APENAS O LOGIN (CLIENT ID DO APP NO DISCORD PORTAL) ---
   LOGIN_CONFIG: {
