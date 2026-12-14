@@ -14,7 +14,7 @@ const CONFIG = {
   PIX_QR_CODE_URL: "",
 
   // Login Discord OAuth2 + Área exclusiva do desenvolvedor
-  DISCORD_CLIENT_ID: "COLOQUE_SEU_CLIENT_ID_AQUI",
+  DISCORD_CLIENT_ID: "1549753910284259420",
   DISCORD_REDIRECT_URI: window.location.origin + window.location.pathname,
   DEV_DISCORD_ID: "1549753910284259420"
 };
