@@ -3,36 +3,95 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Loja — Catálogo</title>
+  <title>Redragon</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
       <div class="brand">
-        <span class="brand-dot"></span>
-        <span id="store-name">Loja</span>
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span id="store-name">Redragon</span>
       </div>
+
       <div class="controls">
         <input
           type="search"
           id="search-input"
           class="search-input"
-          placeholder="Buscar item, categoria..."
-          aria-label="Buscar item"
+          placeholder="Buscar..."
+          aria-label="Buscar"
         />
+      </div>
+
+      <div id="auth-box" class="auth-box">
+        <button type="button" id="discord-login-btn" class="btn btn-discord">
+          Entrar com Discord
+        </button>
+        <div id="user-session" class="user-session" hidden>
+          <span id="user-badge" class="user-badge"></span>
+          <button type="button" id="discord-logout-btn" class="btn btn-secondary btn-sm">
+            Sair
+          </button>
+        </div>
       </div>
     </div>
   </header>
 
   <main class="container main-content">
     <section class="hero">
-      <h1 id="hero-title">Catálogo de Itens</h1>
-      <p id="hero-subtitle">Escolha uma categoria, clique no item para ver os detalhes e chame no atendimento.</p>
+      <div class="hero-kicker">REDRAGON • OFICIAL</div>
+      <h1 id="hero-title">Redragon</h1>
+      <p id="hero-subtitle">Site em construção.</p>
       <div id="category-filters" class="filters" role="group" aria-label="Categorias"></div>
     </section>
 
-    <section id="catalog-grid" class="grid" aria-live="polite"></section>
+    <!-- ÁREA EXCLUSIVA DO DESENVOLVEDOR (SÓ APARECE PARA O DEV ID) -->
+    <section id="dev-panel" class="dev-panel" hidden>
+      <div class="dev-header">
+        <div>
+          <span class="dev-tag">ACESSO EXCLUSIVO • DEV</span>
+          <h2>Painel do Desenvolvedor</h2>
+          <p id="dev-status-text">Acesso liberado.</p>
+        </div>
+        <div class="dev-actions-top">
+          <button type="button" id="copy-json-btn" class="btn btn-secondary btn-sm">
+            Copiar produtos.json
+          </button>
+        </div>
+      </div>
+
+      <form id="dev-add-form" class="dev-form">
+        <input type="text" id="dev-titulo" class="search-input" placeholder="Título do item" required />
+        <input type="text" id="dev-categoria" class="search-input" placeholder="Categoria" required />
+        <input type="text" id="dev-status" class="search-input" placeholder="Status" value="Disponível" />
+        <input type="text" id="dev-imagem" class="search-input" placeholder="URL da imagem (opcional)" />
+        <label class="dev-checkbox">
+          <input type="checkbox" id="dev-destaque" />
+          <span>Marcar como Destaque</span>
+        </label>
+        <textarea id="dev-descricao" class="search-input dev-textarea" placeholder="Descrição..."></textarea>
+        <button type="submit" class="btn btn-primary">Adicionar Item</button>
+      </form>
+
+      <div id="dev-items-list" class="dev-items-list"></div>
+    </section>
+
+    <section id="highlights-section" class="highlights-wrap" hidden>
+      <div class="section-head">
+        <h2>Em Destaque</h2>
+        <span class="section-tag">Destaque</span>
+      </div>
+      <div id="highlights-grid" class="grid grid-highlights" aria-live="polite"></div>
+    </section>
+
+    <section class="catalog-wrap">
+      <div class="section-head">
+        <h2 id="catalog-heading">Itens</h2>
+        <span id="catalog-count" class="section-count">0 itens</span>
+      </div>
+      <div id="catalog-grid" class="grid" aria-live="polite"></div>
+    </section>
   </main>
 
   <div id="product-modal" class="modal-backdrop" hidden>
@@ -43,13 +102,33 @@
         <div class="modal-meta">
           <span id="modal-category" class="badge"></span>
           <span id="modal-status" class="status-pill"></span>
+          <span id="modal-featured" class="featured-pill" hidden>Destaque</span>
         </div>
         <h2 id="modal-title"></h2>
-        <p id="modal-price" class="modal-price"></p>
         <p id="modal-description" class="modal-description"></p>
+
+        <div id="pix-box" class="pix-box" hidden>
+          <div class="pix-header">
+            <strong>Pagamento via Pix</strong>
+            <button type="button" id="copy-pix-btn" class="btn btn-secondary btn-sm">
+              Copiar Chave Pix
+            </button>
+          </div>
+          <p id="pix-key-text" class="pix-key"></p>
+          <div id="pix-qr-wrap" class="pix-qr-wrap" hidden>
+            <img id="pix-qr-img" alt="QR Code Pix" />
+          </div>
+          <p class="pix-note">Após pagar, avise para liberação manual.</p>
+        </div>
+
+        <p id="notify-feedback" class="notify-feedback" hidden></p>
+
         <div class="modal-actions">
+          <button type="button" id="modal-notify-btn" class="btn btn-discord">
+            Avisar que Vou Pagar
+          </button>
           <a id="modal-buy-btn" class="btn btn-primary" target="_blank" rel="noopener noreferrer">
-            Solicitar / Comprar
+            Atendimento
           </a>
         </div>
       </div>
@@ -58,8 +137,8 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span id="footer-store">Loja</span>
-      <span>Projeto independente • Catálogo estático</span>
+      <span id="footer-store">Redragon</span>
+      <span>Redragon</span>
     </div>
   </footer>
 
