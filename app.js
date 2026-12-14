@@ -13,13 +13,15 @@ const CONFIG = {
   PIX_CHAVE: "",
   PIX_QR_CODE_URL: "",
 
-  // Login Discord OAuth2 (use aqui o Application ID do seu app no Discord Developer Portal)
+  // Login Discord OAuth2 (cole aqui o Application ID do seu app no Discord Developer Portal)
   DISCORD_CLIENT_ID: "COLOQUE_AQUI_O_CLIENT_ID_DO_APP",
+  DISCORD_LOGIN_CLIENT_ID: "",
   DISCORD_REDIRECT_URI: "https://pyrodragon.vercel.app",
 
-  // ID da sua conta oficial do Discord para liberar o Painel do Desenvolvedor
+  // Reconhece tanto o ID da sua conta quanto o ID do login e qualquer ID extra na lista
   DEV_DISCORD_ID: "1493415169051852882",
   DEV_DISCORD_IDS: ["1493415169051852882"],
+  RECONHECER_ID_LOGIN_NO_PAINEL: true,
 
   // Limite de tamanho para foto enviada do dispositivo (em MB)
   MAX_FOTO_MB: 2
@@ -185,11 +187,20 @@ function lerArquivoImagemComoDataUrl(arquivo) {
   });
 }
 
+function obterClientIdLogin() {
+  const principal = String(CONFIG.DISCORD_LOGIN_CLIENT_ID || CONFIG.DISCORD_CLIENT_ID || "").trim();
+  if (!principal || principal.startsWith("COLOQUE_AQUI")) return "";
+  return principal;
+}
+
 function obterIdsDevsAutorizados() {
   const lista = Array.isArray(CONFIG.DEV_DISCORD_IDS) ? CONFIG.DEV_DISCORD_IDS : [];
-  const combinados = [...lista, CONFIG.DEV_DISCORD_ID]
+  const idsLogin = CONFIG.RECONHECER_ID_LOGIN_NO_PAINEL
+    ? [CONFIG.DISCORD_CLIENT_ID, CONFIG.DISCORD_LOGIN_CLIENT_ID]
+    : [];
+  const combinados = [...lista, CONFIG.DEV_DISCORD_ID, ...idsLogin]
     .map((id) => String(id || "").trim())
-    .filter(Boolean);
+    .filter((id) => id && !id.startsWith("COLOQUE_AQUI"));
   return new Set(combinados);
 }
 
@@ -210,7 +221,8 @@ function aplicarIdentidade() {
 function iniciarLoginDiscord() {
   if (state.usuario || state.redirecionandoLogin) return;
 
-  if (!CONFIG.DISCORD_CLIENT_ID || CONFIG.DISCORD_CLIENT_ID === "COLOQUE_AQUI_O_CLIENT_ID_DO_APP") {
+  const clientId = obterClientIdLogin();
+  if (!clientId) {
     alert("Configure o DISCORD_CLIENT_ID com o ID do aplicativo no Discord Developer Portal.");
     return;
   }
@@ -220,7 +232,7 @@ function iniciarLoginDiscord() {
   el.loginBtn.textContent = "Redirecionando...";
 
   const params = new URLSearchParams({
-    client_id: CONFIG.DISCORD_CLIENT_ID,
+    client_id: clientId,
     redirect_uri: CONFIG.DISCORD_REDIRECT_URI,
     response_type: "token",
     scope: "identify"
