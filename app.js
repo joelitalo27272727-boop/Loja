@@ -15,7 +15,7 @@ const CONFIG = {
 
   // --- PARTE 1: APENAS O LOGIN (CLIENT ID DO APP NO DISCORD PORTAL) ---
   LOGIN_CONFIG: {
-    CLIENT_ID: "COLOQUE_AQUI_O_CLIENT_ID_DO_APP",
+    CLIENT_ID: "1549753910284259420",
     REDIRECT_URI: "https://pyrodragon.vercel.app"
   },
 
